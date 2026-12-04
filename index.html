@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe Final de Prácticas - ATADES</title>
+
+    <!-- Etiquetas Open Graph para LinkedIn -->
+    <meta property="og:title" content="Informe Final de Prácticas: Ocio Inclusivo - ATADES">
+    <meta property="og:description" content="Informe final de prácticas sobre dirección y coordinación de actividades de ocio inclusivo con niñ@s y jóvenes con discapacidad (Colonias Urbanas 2025).">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://rotciv88.github.io/INFORME-FINAL-DE-PR-Aacute-CTICAS-DIRECCI-Oacute-N-Y-COORDINACI-Oacute-N-DE-ACTIVIDADES-DE-OCIO-/">
+    <!-- IMPORTANTE: Sube una foto a tu repositorio con el nombre 'preview.jpg' o cambia la ruta aquí -->
+    <meta property="og:image" content="https://rotciv88.github.io/INFORME-FINAL-DE-PR-Aacute-CTICAS-DIRECCI-Oacute-N-Y-COORDINACI-Oacute-N-DE-ACTIVIDADES-DE-OCIO-/INFORME FINAL DE PRÁCTICAS DIRECCIÓN Y COORDINACIÓN DE ACTIVIDADES DE OCIO INCLUSIVO CON NIÑ@S Y JÓVENES CON DISCAPACIDAD.jpg">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f4f4f4;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        #pdf-container {
+            width: 100%;
+            height: 90vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            text-align: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .page-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            max-width: 100%;
+        }
+
+        .page-wrapper canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .annotation-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .annotation-layer a {
+            pointer-events: auto;
+            display: block;
+            position: absolute;
+            cursor: pointer;
+            background: transparent;
+            z-index: 3;
+        }
+
+        @media (max-width: 600px) {
+            #pdf-container {
+                padding: 4px;
+            }
+            .page-wrapper {
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="pdf-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+        // ⚠️ Asegúrate de que este nombre coincide EXACTAMENTE con el archivo PDF subido a GitHub
+        const pdfUrl = 'INFORME FINAL DE PRÁCTICAS DIRECCIÓN Y COORDINACIÓN DE ACTIVIDADES DE OCIO INCLUSIVO CON NIÑ@S Y JÓVENES CON DISCAPACIDAD.pdf';
+        
+        let currentRenderTask = null;
+
+        async function renderPDFWithLinks() {
+            const container = document.getElementById('pdf-container');
+
+            if (currentRenderTask && typeof currentRenderTask.cancel === 'function') {
+                try { currentRenderTask.cancel(); } catch (e) {}
+            }
+
+            container.innerHTML = '';
+
+            try {
+                const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+                const containerWidth = container.clientWidth - 20;
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+
+                    const baseViewport = page.getViewport({ scale: 1.0 });
+                    const scale = containerWidth / baseViewport.width;
+                    const viewport = page.getViewport({ scale: scale });
+
+                    const pageWrapper = document.createElement('div');
+                    pageWrapper.className = 'page-wrapper';
+
+                    const canvas = document.createElement('canvas');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    const ctx = canvas.getContext('2d');
+                    pageWrapper.appendChild(canvas);
+
+                    const annotationLayerDiv = document.createElement('div');
+                    annotationLayerDiv.className = 'annotation-layer';
+                    annotationLayerDiv.style.width = viewport.width + 'px';
+                    annotationLayerDiv.style.height = viewport.height + 'px';
+                    pageWrapper.appendChild(annotationLayerDiv);
+
+                    container.appendChild(pageWrapper);
+
+                    const renderTask = page.render({ canvasContext: ctx, viewport: viewport });
+                    currentRenderTask = renderTask;
+                    await renderTask.promise;
+
+                    const annotations = await page.getAnnotations();
+
+                    annotations.forEach(annot => {
+                        if (annot.subtype !== 'Link' || !annot.url) return;
+
+                        const rect = annot.rect;
+                        if (!rect || rect.length < 4) return;
+
+                        const [x1, y1, x2, y2] = rect;
+                        const point1 = viewport.convertToViewportPoint(x1, y1);
+                        const point2 = viewport.convertToViewportPoint(x2, y2);
+
+                        const left = Math.min(point1[0], point2[0]);
+                        const top = Math.min(point1[1], point2[1]);
+                        const width = Math.abs(point2[0] - point1[0]);
+                        const height = Math.abs(point2[1] - point1[1]);
+
+                        if (width === 0 || height === 0) return;
+
+                        const link = document.createElement('a');
+                        link.href = annot.url;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.style.position = 'absolute';
+                        link.style.left = left + 'px';
+                        link.style.top = top + 'px';
+                        link.style.width = width + 'px';
+                        link.style.height = height + 'px';
+                        link.style.pointerEvents = 'auto';
+                        link.style.cursor = 'pointer';
+                        link.style.background = 'transparent';
+                        link.style.zIndex = '3';
+
+                        link.addEventListener('mouseenter', () => {
+                            link.style.background = 'rgba(0, 100, 255, 0.1)';
+                        });
+                        link.addEventListener('mouseleave', () => {
+                            link.style.background = 'transparent';
+                        });
+
+                        annotationLayerDiv.appendChild(link);
+                    });
+                }
+            } catch (e) {
+                if (e.name === 'RenderingCancelledException') {
+                    return;
+                }
+                console.error('Error al cargar PDF:', e);
+                document.getElementById('pdf-container').innerHTML = '<p>No se pudo cargar la presentación.</p>';
+            }
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        const reRender = debounce(() => {
+            renderPDFWithLinks();
+        }, 250);
+
+        window.addEventListener('resize', reRender);
+        window.addEventListener('orientationchange', reRender);
+
+        renderPDFWithLinks();
+    </script>
+
+</body>
+</html>
